@@ -1,0 +1,13 @@
+Proyecto Final de Ecuaciones Diferenciales Ordinarias - Tema 1
+Vacunación imperfecta y bistabilidad: un modelo SIRV con bifurcación hacia atrás
+
+Facultad de Matemática y Computación, Universidad de La Habana
+
+Integrantes del equipo:
+1. José Alejandro Cruz Aguilar
+2. Elias Fabré Rosa
+3. Elio Francesena Gamboa
+4. Liz Alejandra Fuentes Alvarez
+5. Mariam Parra Cárdenas
+6. Henry Reyes Beausoleil
+7. Angie Rosquet Rodríguez

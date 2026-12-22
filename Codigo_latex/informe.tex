@@ -1,0 +1,305 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\IfFileExists{spanish.ldf}{\usepackage[spanish]{babel}}{%
+  \AtBeginDocument{\renewcommand{\figurename}{Figura}\renewcommand{\tablename}{Cuadro}\renewcommand{\refname}{Referencias}\renewcommand{\abstractname}{Resumen}}}
+% Forzar el nombre "Cuadro" para las tablas, independientemente del idioma:
+\renewcommand{\tablename}{Cuadro}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[top=2.1cm,bottom=2.1cm,left=2.3cm,right=2.3cm]{geometry}
+\usepackage{caption}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=blue,citecolor=black]{hyperref}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\setlength{\parskip}{3pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\newcommand{\Rvac}{\mathcal{R}_{\mathrm{vac}}}
+\newcommand{\Rc}{\mathcal{R}_{c}}
+\newcommand{\Rzero}{\mathcal{R}_{0}}
+\newcommand{\DFE}{\mathrm{DFE}}
+
+\title{\vspace{-1.2cm}\textbf{Vacunación imperfecta y bistabilidad:\\ un modelo SIRV con bifurcación hacia atrás}\\[4pt]
+\large Proyecto Final de Ecuaciones Diferenciales Ordinarias \,--\, Tema 1}
+% Integrantes del Equipo 1 por orden alfabético de apellido:
+\author{José Alejandro Cruz Aguilar, Elias Fabré Rosa, Elio Francesena Gamboa, Liz Alejandra Fuentes Alvarez,\\ Mariam Parra Cárdenas, Henry Reyes Beausoleil, Angie Rosquet Rodríguez\\ \small Facultad de Matemática y Computación, Universidad de La Habana}
+\date{\small Noviembre de 2026}
+
+\begin{document}
+\maketitle
+\vspace{-0.8cm}
+\begin{abstract}
+\noindent Se estudia el modelo SIRV de Arino, McCluskey y van den Driessche (SIAM J. Appl. Math. 64(1), 2003), que describe una enfermedad inmunizante con vacunación imperfecta de recién nacidos y de susceptibles. Se deduce el modelo, se calculan analíticamente el equilibrio libre de enfermedad, el número reproductivo con vacunación $\Rvac$ y los equilibrios endémicos mediante un polinomio cuadrático, se analiza su estabilidad y se simulan numéricamente con los parámetros del artículo. El resultado central es que, para vacunas imperfectas, puede coexistir el equilibrio libre de enfermedad con uno endémico aunque $\Rvac<1$ (bifurcación hacia atrás), por lo que no basta bajar $\Rvac$ de 1: hay que llevarlo por debajo de un umbral $\Rc<1$. La interpretación biológica cuantifica ese umbral y el papel de la eficacia, la tasa de vacunación y la duración de la protección.
+\end{abstract}
+
+%====================================================================
+\section{Derivación del modelo}
+%====================================================================
+\textbf{Hipótesis.} La población de tamaño constante $N$ está dividida en cuatro clases: susceptibles $S$, infectivos $I$, recuperados con inmunidad temporal $R$ y vacunados $V$, con $N=S+I+R+V$.
+\begin{itemize}\setlength\itemsep{0pt}\setlength\topsep{1pt}
+\item Los nacimientos ocurren a tasa $d$ y las muertes a la misma tasa $d$ en todas las clases, por lo que $N$ es constante. Una fracción $\alpha\in[0,1]$ de los recién nacidos se vacuna al nacer y entra en $V$ a tasa $\alpha dN$; el resto entra en $S$ a tasa $(1-\alpha)dN$.
+\item Incidencia estándar (mezcla homogénea): los susceptibles pasan a $I$ a tasa $\beta SI/N$, donde $\beta$ es el número de contactos por unidad de tiempo por la probabilidad de que un contacto con un susceptible produzca infección. Los vacunados se infectan a tasa $\sigma\beta VI/N$, con $\sigma\in[0,1]$; la eficacia de la vacuna es $1-\sigma$.
+\item Los susceptibles se vacunan a tasa $\varphi$ y la protección vacunal decae a tasa $\theta>0$ (el vacunado vuelve a $S$). Se supone $\alpha d+\varphi>0$ para que exista flujo hacia $V$.
+\item Los infectivos se recuperan a tasa $\gamma>0$ y pasan a $R$, donde la inmunidad es temporal y se pierde a tasa $\nu>0$ (retorno a $S$). Un vacunado que se infecta y se recupera pasa a $R$ como cualquier otro.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>=Stealth,node distance=3.1cm,
+  cls/.style={draw,rounded corners=2pt,minimum width=0.9cm,minimum height=0.8cm,font=\large},
+  lab/.style={font=\scriptsize,inner sep=1.5pt}]
+\node[cls] (S) {$S$};
+\node[cls,right=of S] (I) {$I$};
+\node[cls,right=of I] (R) {$R$};
+\node[cls,below=1.9cm of S] (V) {$V$};
+\draw[->] (S) -- node[lab,above]{$\beta SI/N$} (I);
+\draw[->] (I) -- node[lab,above]{$\gamma I$} (R);
+\draw[->] (R) to[bend right=45] node[lab,above]{$\nu R$} (S);
+\draw[->] ([xshift=-3pt]S.south) -- node[lab,left]{$\varphi S$} ([xshift=-3pt]V.north);
+\draw[->] ([xshift=3pt]V.north) -- node[lab,right]{$\theta V$} ([xshift=3pt]S.south);
+\draw[->] (V.east) -- node[lab,below,pos=.55,sloped]{$\sigma\beta VI/N$} (I.south west);
+\draw[->] ([xshift=-1.9cm]S.west) -- node[lab,above,pos=.35]{$(1-\alpha)dN$} (S.west);
+\draw[->] ([xshift=-1.9cm]V.west) -- node[lab,above,pos=.35]{$\alpha dN$} (V.west);
+\foreach \n/\p in {S/north,I/north,R/north}{\draw[->] (\n.\p) -- ++(0,0.55) node[lab,above]{$d\n$};}
+\draw[->] (V.south) -- ++(0,-0.5) node[lab,below]{$dV$};
+\end{tikzpicture}
+\caption{Diagrama de flujo del modelo SIRV.}
+\label{fig:flujo}
+\end{figure}
+
+\textbf{Sistema.} Del diagrama (Figura~\ref{fig:flujo}) se obtiene
+\begin{align}
+S' &= (1-\alpha)dN - dS - \beta\tfrac{SI}{N} - \varphi S + \theta V + \nu R, &
+I' &= \beta\tfrac{SI}{N} + \sigma\beta\tfrac{VI}{N} - (d+\gamma)I,\label{eq:N}\\
+R' &= \gamma I - (d+\nu)R, &
+V' &= \alpha dN + \varphi S - (d+\theta)V - \sigma\beta\tfrac{VI}{N}.\nonumber
+\end{align}
+La suma de las cuatro ecuaciones da $N'=d(N-S-I-R-V)=0$, de modo que $N$ se mantiene constante. Con proporciones $S,I,R,V$ (dividiendo por $N$) y $V=1-S-I-R$ el modelo se reduce a un sistema en $\mathbb{R}^3$:
+\begin{align}
+S' &= (1-\alpha)d - dS - \beta SI - \varphi S + \theta(1-S-I-R) + \nu R,\nonumber\\
+I' &= \beta SI + \sigma\beta(1-S-I-R)I - (d+\gamma)I,\label{eq:P}\\
+R' &= \gamma I - (d+\nu)R.\nonumber
+\end{align}
+Las soluciones con datos iniciales no negativos permanecen no negativas, así que el modelo está bien planteado. Se trabaja con (\ref{eq:P}) completo en $\mathbb{R}^3$, sin reducirlo a $(S,I)$; el caso límite $\nu\to\infty$, en el que los recuperados vuelven de inmediato a $S$ y queda un SIS con vacunación, se comenta al final de la sección~2. Si $\sigma=1$ la vacuna no sirve y queda un SIRS con $\Rzero=\beta/(d+\gamma)$; en adelante $0<\sigma<1$.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Par. & Valor (Tabla 3.1) & Par. & Valor (Tabla 3.1)\\
+\midrule
+$\beta$: transmisión & 0,4 /día & $\alpha$: recién nacidos vacunados & 0,9\\
+$1/\gamma$: período infeccioso & 21 días & $\varphi$: vacunación de susceptibles & 0,05 a 0,2 /día\\
+$1/\nu$: inmunidad natural & 31 días & $\sigma$: $1-\sigma$ es la eficacia & 0,04 a 0,2\\
+$1/d$: esperanza de vida & 75 años & $1/\theta$: duración de la protección & 5 años\\
+\bottomrule
+\end{tabular}
+\caption{Parámetros y valores del artículo. $\gamma$, $d$ y los de vacunación son adecuados para la tos ferina; $\beta$ y $\nu$ fueron estimados por los autores para ilustrar la bifurcación.}
+\label{tab:par}
+\end{table}
+
+%====================================================================
+\section{Solución analítica}
+%====================================================================
+\textbf{Equilibrio libre de enfermedad.} Con $I=R=0$ y $V=1-S$, la primera ecuación de (\ref{eq:P}) da $(1-\alpha)d-(d+\varphi+\theta)S+\theta=0$, de donde
+\begin{equation}
+X_0=(S_\DFE,0,0,V_\DFE)=\Big(\frac{\theta+d(1-\alpha)}{d+\theta+\varphi},\,0,\,0,\,\frac{\varphi+d\alpha}{d+\theta+\varphi}\Big).\label{eq:dfe}
+\end{equation}
+\textbf{Número reproductivo con vacunación.} Hay una sola clase infecciosa, $I$, y su ecuación linealizada en $X_0$ es $I'=[\beta(S_\DFE+\sigma V_\DFE)-(d+\gamma)]I$. Por tanto
+\begin{equation}
+\Rvac=\frac{\beta}{d+\gamma}\,(S_\DFE+\sigma V_\DFE)=\Rzero\,\frac{d+\theta+\sigma\varphi-d\alpha(1-\sigma)}{d+\theta+\varphi},\label{eq:Rvac}
+\end{equation}
+con $\Rzero\,\dfrac{d(1-\alpha)+\theta}{d+\theta+\varphi}<\Rvac<\Rzero$ (las cotas se alcanzan en $\sigma=0$ y $\sigma=1$). Con los valores del Cuadro~\ref{tab:par}, $\Rzero=8{,}39$; para $\sigma=0{,}1$ y $\varphi=0{,}05$ el DFE tiene $S=0{,}0109$ ($0{,}010904$), $V=0{,}9891$ ($0{,}989096$) y $\Rvac=0{,}922$ ($0{,}9217$). El umbral $\Rvac=1$ se alcanza en $\sigma_0=\big[\frac{(d+\gamma)(d+\theta+\varphi)}{\beta}-d-\theta+d\alpha\big]/(\varphi+d\alpha)$, que vale $0{,}1094$ para $\varphi=0{,}05$.
+
+\textbf{Equilibrios endémicos.} En un equilibrio con $I^*>0$, la segunda ecuación da $\beta(S+\sigma V)=d+\gamma$. Como $S+\sigma V<1$, esto exige $\beta>d+\gamma$: si $\Rzero\le1$ no hay equilibrio endémico. De la tercera, $R^*=\gamma I^*/(d+\nu)$, y de la primera,
+\begin{equation}
+S^*=\frac{(1-\alpha)d+\frac{(\nu-\theta)\gamma I^*}{d+\nu}+(1-I^*)\theta}{d+\beta I^*+\varphi+\theta},\qquad V^*=1-S^*-I^*-R^*.\label{eq:eep}
+\end{equation}
+Sustituyendo $S=\big[(d+\gamma)/\beta-\sigma(1-I-R)\big]/(1-\sigma)$ (despejado de $\beta(S+\sigma V)=d+\gamma$) en la ecuación de $S'$ se obtiene, tras simplificar, $-(d+\nu)^2P(I)=0$ con el cuadrático
+\begin{equation}
+P(I)=AI^2+BI+C,\quad
+\begin{aligned}
+A&=-\sigma\beta^2\tfrac{d+\nu+\gamma}{d+\nu},\qquad C=(d+\gamma)(d+\theta+\varphi)(\Rvac-1),\\
+B&=\sigma\beta^2-\beta\big(d+\theta+\sigma(d+\gamma+\varphi)\big)-\tfrac{\beta\gamma}{d+\nu}(d+\theta+\sigma\varphi).
+\end{aligned}\label{eq:P(I)}
+\end{equation}
+(Esta identidad se comprobó con álgebra simbólica.) Como $A<0$, $P$ es cóncavo, y hay dos raíces positivas si y solo si $C<0$, $B>0$ y $\Delta=B^2-4AC>0$ (producto $C/A>0$ y suma $-B/A>0$). Las raíces son $I^*_\pm=\big(-B\mp\sqrt{\Delta}\big)/(2A)$ y cada una da un equilibrio endémico (EEP) $(S^*,I^*,R^*,V^*)$ por (\ref{eq:eep}). Para $\sigma=0$ es $A=0$ y hay a lo sumo un EEP. Con $\sigma=0{,}1$ y $\varphi=0{,}05$ resulta $A=-0{,}0396$ ($-0{,}03959$), $B=0{,}00857$ ($0{,}008566$), $C=-1{,}89\cdot10^{-4}$ ($-1{,}887\cdot10^{-4}$) y $\Delta=4{,}35\cdot10^{-5}$, y por tanto $I^*=0{,}0249$ ($0{,}02489$) y $0{,}1915$ ($0{,}19147$). \emph{Todos estos valores corresponden al modelo completo tridimensional} (\ref{eq:P}).
+
+\textbf{Caso particular resoluble ($\sigma=1$, vacuna inútil).} En el límite $\nu\to\infty$ con $\sigma=1$ se tiene $S+V=1-I$, por lo que $I'=\beta I(1-I)-(d+\gamma)I=rI(1-I/K)$ con $r=\beta-d-\gamma$ y $K=1-1/\Rzero$, una ecuación logística cuya solución exacta por separación de variables es $I(t)=K/[1+(K/I_0-1)e^{-rt}]$, con único EEP $I^*=1-1/\Rzero$ (inestable el DFE si $\Rzero>1$).
+
+\textbf{Caso SIS ($\nu\to\infty$).} Los coeficientes se reducen a $A=-\sigma\beta^2$ y $B=\sigma\beta^2-\beta(d+\theta+\sigma(d+\gamma+\varphi))$, mientras que $C$ no cambia: el mismo $\Rvac$ y la misma estructura, con la bifurcación hacia atrás presente. Cuantitativamente cambia mucho: para $\sigma=0{,}1$, $\varphi=0{,}05$ el EEP mayor es $I^*=0{,}725$ y no $0{,}191$, y $\Rc\approx0{,}53$ en lugar de $0{,}83$. La inmunidad temporal $R$ reduce notablemente la prevalencia endémica. \emph{Estos valores son del modelo plano $(S,I)$ y no deben confundirse con los del modelo completo.}
+
+%====================================================================
+\section{Análisis cualitativo}
+%====================================================================
+\textbf{Número de equilibrios.} Sea $\Rc=\Rvac(\sigma_c)$, donde $\sigma_c$ es el valor de $\sigma$ en el que $P$ se hace tangente al eje (saddle-node, $\Delta=0$). Si la bifurcación es hacia adelante, $\Rc=1$; si es hacia atrás, $\Rc<1$. Como $C$ tiene el signo de $\Rvac-1$, se tiene (Prop.~3.1 del artículo): sin EEP si $\Rvac<\Rc$; dos EEP distintos si $\Rc<\Rvac<1$; un único EEP si $\Rvac>1$ (o $\Rvac=\Rc$ o $\Rvac=1$ con $\Rc<1$). El Cuadro~\ref{tab:prop31} lo verifica con $\varphi=0{,}05$, donde $\sigma_c=0{,}0891$, $\Rc=0{,}831$ ($0{,}8315$), $I_c=0{,}107$ y $\Rvac=1$ en $\sigma_0=0{,}1094$ (modelo completo).
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}rrrcc@{}}
+\toprule
+$\sigma$ & Eficacia & $\Rvac$ & $\#$EEP (calculado) & Prop.~3.1\\
+\midrule
+0,085 & 91,5\,\% & 0,797 & 0 & $\Rvac<\Rc$: 0\\
+0,090 & 91,0\,\% & 0,839 & 2 & $\Rc<\Rvac<1$: 2\\
+0,100 & 90,0\,\% & 0,922 & 2 & $\Rc<\Rvac<1$: 2\\
+0,110 & 89,0\,\% & 1,005 & 1 & $\Rvac>1$: 1\\
+0,120 & 88,0\,\% & 1,088 & 1 & $\Rvac>1$: 1\\
+\bottomrule
+\end{tabular}
+\caption{Número de equilibrios endémicos para $\varphi=0{,}05$ (cuenta de raíces de $P$ en $(0,1]$).}
+\label{tab:prop31}
+\end{table}
+
+\textbf{Linealización en el DFE.} El Jacobiano de (\ref{eq:P}) en $X_0$ es
+\[
+J(X_0)=\begin{pmatrix}-(d+\varphi+\theta)&-(\beta S_\DFE+\theta)&\nu-\theta\\0&(d+\gamma)(\Rvac-1)&0\\0&\gamma&-(d+\nu)\end{pmatrix},
+\]
+cuya segunda fila solo tiene entrada diagonal. Sus autovalores son $-(d+\varphi+\theta)$, $-(d+\nu)$ y $(d+\gamma)(\Rvac-1)$. Luego \textbf{$X_0$ es localmente asintóticamente estable si $\Rvac<1$ e inestable si $\Rvac>1$} (Teorema~3.2). Para $\sigma=0{,}1$, $\varphi=0{,}05$ los autovalores son $-0{,}0506$, $-0{,}0323$ y $-0{,}0037$. Si $\Rzero<1$, como $S+\sigma V<1$ se tiene $I'\le(d+\gamma)(\Rzero-1)I$, así que $I\to0$ y $X_0$ es el único equilibrio y atrae a todas las soluciones.
+
+\textbf{Linealización en los EEP.} El Jacobiano en un EEP es
+\[
+J(X^*)=\begin{pmatrix}-d-\beta I^*-\varphi-\theta&-\beta S^*-\theta&\nu-\theta\\(1-\sigma)\beta I^*&-\sigma\beta I^*&-\sigma\beta I^*\\0&\gamma&-(d+\nu)\end{pmatrix}
+\]
+(se comprobó por diferencias finitas, con error $<10^{-11}$). Cuando hay dos EEP, el de menor $I^*$ (llamado aquí $X^-$, $X_*$ en el artículo) tiene $\det J>0$ y $\operatorname{tr}J<0$, por lo que tiene un autovalor positivo y dos con parte real negativa: es una silla inestable. El de mayor $I^*$ ($X^+$, $X^*$ en el artículo) tiene $\det J<0$ y $\operatorname{tr}J<0$, y si $\theta\le\nu$ el segundo compuesto aditivo de $J$ prueba que los tres autovalores tienen parte real negativa: es localmente asintóticamente estable. En nuestros datos $\theta=1/(5\text{ años})\ll\nu=1/(31\text{ días})$, así que la condición se cumple (Cuadro~\ref{tab:eq}). Según la Obs.~3.3 del artículo, si $\theta\ge\nu$ no hay EEP con $\Rvac\le1$ y, por tanto, tampoco biestabilidad; así, la bifurcación hacia atrás exige $\theta<\nu$. En el modelo plano (2.3), en $X^-$ se tiene $\det<0$ (silla: $-0{,}0608,\,+0{,}0030$) y en $X^+$ se tiene $\operatorname{tr}<0$ y $\det>0$ con autovalores reales negativos (sumidero/nodo estable: $-0{,}3458,\,-0{,}0238$).
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrrrrll@{}}
+\toprule
+Equilibrio & $S$ & $I$ & $R$ & $V$ & Autovalores & Carácter\\
+\midrule
+$X_0$ (DFE) & 0,0109 & 0 & 0 & 0,9891 & $-0{,}0506;\,-0{,}0323;\,-0{,}0037$ & estable\\
+$X^-$ & 0,0281 & 0,0249 & 0,0367 & 0,9103 & $+0{,}0022;\,-0{,}0480\pm0{,}0103i$ & silla\\
+$X^+$ & 0,0739 & 0,1915 & 0,2823 & 0,4523 & $-0{,}0806\pm0{,}0177i;\,-0{,}0060$ & estable\\
+\bottomrule
+\end{tabular}
+\caption{Equilibrios del modelo completo para $\sigma=0{,}1$, $\varphi=0{,}05$ (cada uno verifica el sistema con error $<10^{-17}$).}
+\label{tab:eq}
+\end{table}
+
+\textbf{Tipo de bifurcación.} En $\Rvac=1$ ($C=0$) las raíces de $P$ son $0$ y $-B/A$, así que aparece un EEP positivo en $\Rvac=1$ si y solo si $B>0$ allí. Si $B>0$ la bifurcación es transcrítica \emph{hacia atrás} (hay EEP también para $\Rvac<1$, y la rama inestable $X^-$ termina en una bifurcación silla-nodo en $\Rc$); si $B<0$ es hacia adelante. Con el Cuadro~\ref{tab:par} y $\sigma$ tal que $\Rvac=1$, $B$ cambia de signo en $\varphi^*\approx0{,}137$/día (en el modelo plano $\varphi^*\approx0{,}347$): para $\varphi=0{,}05$ ($B=0{,}0094$) es hacia atrás y para $\varphi=0{,}2$ ($B<0$) es hacia adelante. Además, el barrido de 20\,000 vectores de parámetros aleatorios confirmó la clasificación sin excepciones. La Figura~\ref{fig:bif} muestra ambos diagramas.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{fig1.png}
+\caption{Diagramas de bifurcación en el plano $(\Rvac,I^*)$ variando $\sigma$, para el modelo completo. (a) $\varphi=0{,}2$: bifurcación hacia adelante. (b) $\varphi=0{,}05$: bifurcación hacia atrás; la zona sombreada es el intervalo $\Rc<\Rvac<1$ de biestabilidad.}
+\label{fig:bif}
+\end{figure}
+
+%====================================================================
+\section{Simulación numérica}
+%====================================================================
+Se integró (\ref{eq:P}) con el método LSODA de SciPy (tolerancias $10^{-10}$) y los parámetros del Cuadro~\ref{tab:par}, con $\sigma=0{,}1$ y $\varphi=0{,}05$ (el caso de la Fig.~3.1(b) del artículo), y se contrastó con el método explícito de Euler $y_{k+1}=y_k+f(y_k)\Delta t$, verificando su convergencia de orden 1 (el error máximo decrece linealmente al reducir $\Delta t$; al reducir $\Delta t$ a la mitad el error máximo se divide por $2{,}00$, con estabilidad para $\Delta t<2/|\lambda|_{\max}\approx5{,}8$ días, donde $|\lambda|_{\max}=0{,}346$, y referencia $I_{\mathrm{ref}}(1000)=0{,}69334$). Se parte del DFE con una fracción $I(0)$ de infectados: $S(0)=S_\DFE-I(0)$, $R(0)=0$ y $V(0)=V_\DFE$.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{fig2.png}
+\caption{Bistabilidad con $\sigma=0{,}1$ y $\varphi=0{,}05$, modelo completo. (a) $I(t)$ para distintos $I(0)$: las curvas azules tienden a $X_0$ y las rojas a $X^+$. (b) Prevalencia final según $I(0)$, con umbral en $I(0)\approx3{,}91\,\%$.}
+\label{fig:bist}
+\end{figure}
+
+La Figura~\ref{fig:bist} muestra la bistabilidad: si $I(0)<3{,}91\,\%$ la solución tiende a $X_0$, y si $I(0)>3{,}91\,\%$ tiende a $X^+$, con $I=0{,}19147161$, que coincide con el valor analítico con error $<10^{-15}$. Las trayectorias que parten cerca del umbral se acercan primero a la silla $X^-$ ($I=0{,}025$) y permanecen allí varios años antes de decidirse. La extinción es lenta: con $I(0)=1\,\%$ hace falta aproximadamente 1 año para $I<0{,}1\,\%$ y unos 7 años para $I<10^{-6}$, porque el autovalor dominante en $X_0$ es $-0{,}0037$/día. \emph{Todos estos valores ($3{,}91\,\%$, $I=0{,}1915$) corresponden al modelo completo tridimensional.}
+
+Para comprobar la convergencia global, que el artículo demuestra solo bajo las condiciones (5.4), se integraron 400 condiciones iniciales aleatorias con $I(0)\in(0,0{,}1)$: 8 tendieron a $X_0$ y 392 a $X^+$, ninguna a otro estado, de modo que no se observan ciclos límite. Con $\varphi=0{,}05$ no se cumple la segunda desigualdad de (5.4), que exige $\varphi>0{,}0624$ con estos parámetros; por eso se probó también $\varphi=0{,}08$ y $\sigma=0{,}11$, donde sí se cumple, con $\Rvac=0{,}974$, equilibrios $I^*=0{,}018$ y $0{,}125$ y umbral $I(0)\approx2{,}19\,\%$. Allí el Teorema~5.3 del artículo garantiza que toda órbita converge a un equilibrio, y la simulación lo confirma. Con $\varphi=0{,}2$ y $\sigma=0{,}1$ ($\Rvac=0{,}86$) solo hay DFE y toda solución tiende a $X_0$.
+
+%====================================================================
+\section{Interpretación biológica}
+%====================================================================
+\subsection{De dónde viene el riesgo residual}
+Con $\sigma=0{,}1$ y $\varphi=0{,}05$, $\Rvac=8{,}39\,(0{,}011+0{,}1\cdot0{,}989)=0{,}922$. \textbf{Casi todo el riesgo residual ($0{,}099$ de $0{,}110$) viene de vacunados en los que la vacuna falla, no de personas sin vacunar}: la eficacia pesa más que la cobertura.
+
+\subsection{Por qué $\Rvac<1$ no basta para erradicar la enfermedad}
+$\Rvac$ mide qué ocurre cuando entra un número \emph{muy pequeño} de infectados en un DFE: es una condición local, y eso es lo que garantiza que $X_0$ sea estable si $\Rvac<1$. Pero con $\varphi=0{,}05$ y $\sigma=0{,}1$ hay tres equilibrios (Cuadro~\ref{tab:eq}) y $\Rvac=0{,}922<1$ no dice hacia cuál evolucionará el sistema. Con $\varphi=0{,}2$ la bifurcación es hacia adelante y el umbral es $\Rc=1$; con $\varphi=0{,}05$ es hacia atrás, y en el intervalo $\Rc<\Rvac<1$, con $\Rc=0{,}831$, coexisten el DFE y la endemia $X^+$, separados por la superficie estable (bidimensional) de la silla $X^-$. El destino depende entonces del tamaño del brote: con $I(0)<3{,}91\,\%$ la enfermedad se extingue; con más se instala una endemia de $19{,}1\,\%$ de infectados.
+
+\textbf{Mecanismo.} En $X^+$ se cumple $\beta(S+\sigma V)=d+\gamma$, es decir, el número de reproducción efectivo vale 1. Pero $S+\sigma V=0{,}119$ en $X^+$ frente a $0{,}110$ en el DFE. La epidemia grande se sostiene a sí misma: reduce los vacunados de $98{,}9\,\%$ a $45{,}2\,\%$ (los vacunados infectados pasan a $I$ y luego a $R$) y mantiene un $7{,}4\,\%$ de susceptibles, porque los recuperados regresan a $S$ tras unos 31 días y la vacunación tarda unos 20 días en volver a alcanzarlos. Esta es una lectura propia a partir de los valores de equilibrio, no un resultado del artículo, y solo es posible porque $\sigma>0$: con una vacuna perfecta hay a lo sumo un equilibrio endémico.
+
+\textbf{Consecuencia práctica.} Hay que bajar $\Rvac$ por debajo de $\Rc$, no de 1. Con $\varphi=0{,}05$, pasar de $0{,}922$ a menos de $0{,}831$ supone un esfuerzo adicional de casi $10\,\%$ sobre lo que parecía suficiente.
+
+\subsection{El papel de la eficacia $1-\sigma$}
+Con $\varphi=0{,}05$ fijo hay tres regímenes (Cuadro~\ref{tab:sigma}). La franja de biestabilidad es estrecha, de $89{,}1\,\%$ a $91{,}1\,\%$ de eficacia, pero decide entre dos mundos: por encima la erradicación está garantizada y por debajo depende de lo grande que sea el brote. Existe además una cota que ninguna política de vacunación puede saltarse: aun con $\varphi\to\infty$, $\Rvac\to\sigma\Rzero$, así que hace falta una eficacia mayor que $1-1/\Rzero=88{,}1\,\%$ (Figura~\ref{fig:plano}). Con $\varphi=0{,}2$ la bifurcación es hacia adelante, con $\sigma_c=0{,}1167$ (eficacia $88{,}3\,\%$) y $\Rc=1$.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}rrrl@{}}
+\toprule
+$\sigma$ & Eficacia & $\Rvac$ & Comportamiento\\
+\midrule
+0,04 & 96\,\% & 0,424 & solo DFE\\
+0,0891 ($\sigma_c$) & 91,1\,\% & 0,831 ($\Rc$) & nace el par de endémicos (silla-nodo)\\
+0,10 & 90\,\% & 0,922 & biestabilidad\\
+0,1094 & 89,1\,\% & 1 & $X^-$ se une al DFE (transcrítica)\\
+0,12 & 88\,\% & 1,088 & solo endemia\\
+0,20 & 80\,\% & 1,752 & solo endemia ($I^*=30\,\%$)\\
+\bottomrule
+\end{tabular}
+\caption{Regímenes según la eficacia de la vacuna ($\varphi=0{,}05$).}
+\label{tab:sigma}
+\end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.78\textwidth]{fig3.png}
+\caption{Regiones en el plano (eficacia $1-\sigma$, $\varphi$): endemia ($\Rvac>1$), biestabilidad ($\Rc<\Rvac<1$) y erradicación garantizada ($\Rvac<\Rc$). El punto es $\sigma=0{,}1$, $\varphi=0{,}05$.}
+\label{fig:plano}
+\end{figure}
+
+\subsection{El papel de la tasa de vacunación $\varphi$}
+Con $\sigma=0{,}1$ fijo (Cuadro~\ref{tab:phi}), $\Rvac=1$ se alcanza con $\varphi=0{,}0254$, pero la erradicación solo está garantizada desde $\varphi=0{,}0658$, unas 2,6 veces más. Aumentar $\varphi$ hace crecer el equilibrio inestable $X^-$ (de $0{,}3\,\%$ a $4{,}6\,\%$), lo que ensancha la cuenca de atracción del DFE y la hace más tolerante a brotes, y reduce la prevalencia endémica (de $32{,}5\,\%$ a $14{,}5\,\%$): incluso sin erradicar, vacunar más disminuye la carga de enfermedad. Por encima de $\varphi^*\approx0{,}137$ desaparece la bifurcación hacia atrás. Una tasa de 0,05 a 0,2 por día supone vacunar a los susceptibles en 5 a 20 días, mucho más rápido que cualquier programa real: los valores ilustran el fenómeno cualitativo y no son una calibración. Con vacunación rápida, el vacunado se repone antes de que la infección vacíe $V$, y la bifurcación pasa a ser hacia adelante:
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+$\varphi$ (día$^{-1}$) & 0,03 & 0,05 & 0,07 & 0,10 & $\ge0{,}15$\\
+\midrule
+$\sigma_c$ & 0,0663 & 0,0891 & 0,1022 & 0,1119 & --\\
+$\sigma_0$ & 0,1030 & 0,1094 & 0,1122 & 0,1143 & 0,116\\
+$\Rc$ & 0,698 & 0,831 & 0,916 & 0,980 & 1\\
+\bottomrule
+\end{tabular}
+\caption{Variación de $\sigma_c$, $\sigma_0$ y $\Rc$ según $\varphi$ con $\sigma=0{,}1$ (donde aplica).}
+\label{tab:phi_umbral}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}rrll@{}}
+\toprule
+$\varphi$ (/día) & $\Rvac$ & $I^*$ endémicos & Observación\\
+\midrule
+0,01 & 1,233 & 0,325 & endemia\\
+0,03 & 0,976 & 0,003 y 0,263 & biestabilidad; un brote del 0,3\,\% basta para la endemia\\
+0,05 & 0,922 & 0,025 y 0,191 & biestabilidad; umbral de brote 3,9\,\%\\
+0,06 & 0,908 & 0,046 y 0,145 & biestabilidad; la endemia se atenúa\\
+0,07 & 0,898 & ninguno & erradicación garantizada\\
+\bottomrule
+\end{tabular}
+\caption{Efecto de $\varphi$ con $\sigma=0{,}1$ (modelo completo).}
+\label{tab:phi}
+\end{table}
+
+\subsection{El papel del decaimiento $\theta$ y de la vacunación al nacer $\alpha$}
+Con $\sigma=0{,}1$ y $\varphi=0{,}05$, $\Rvac$ vale $1{,}232$, $1{,}041$, $0{,}922$, $0{,}881$ y $0{,}861$ para protecciones de 1, 2, 5, 10 y 20 años (y para protecciones de 10, 5, 2 y 1 años, $\Rvac=0{,}881,\ 0{,}922,\ 1{,}041,\ 1{,}232$ y $\sigma_c=0{,}092,\ 0{,}089,\ 0{,}081,\ 0{,}066$). La pérdida de protección devuelve vacunados a $S$ a tasa $\theta$, donde vuelven a ser plenamente susceptibles: con 1 a 2 años de protección la misma campaña que funciona con 5 años deja de controlar la enfermedad. Este es el argumento biológico de las dosis de refuerzo en enfermedades como la tos ferina (disminuir $\theta$). En cambio $\alpha$ casi no importa: $\Rvac=0{,}927$ con $\alpha=0$, $0{,}922$ con $\alpha=0{,}9$ y $0{,}921$ con $\alpha=1$. Como $d=1/(75\text{ años})$, los nacimientos aportan una fracción minúscula de la población por día, y vacunar al nacer no sustituye a vacunar a la población susceptible.
+
+\subsection{Conclusiones}
+\begin{enumerate}\setlength\itemsep{1pt}\setlength\topsep{1pt}
+\item \textbf{El umbral relevante es $\Rc$, no 1.} Con una vacuna imperfecta puede haber endemia con $\Rvac<1$; aquí, entre $0{,}831$ y $1$ hay biestabilidad.
+\item \textbf{El resultado depende de la condición inicial.} Un brote de menos de $3{,}9\,\%$ de la población se extingue y uno mayor instala una endemia de $19{,}1\,\%$; las medidas sobre un brote deben apuntar a bajarlo de ese umbral.
+\item \textbf{Histéresis.} Una vez instalada la endemia, bajar $\Rvac$ apenas de 1 no la elimina: hay que cruzar $\Rc$. Y si el programa se deteriora ($\theta$ aumenta, la eficacia baja), el sistema puede pasar de golpe del DFE a la endemia.
+\item \textbf{Prioridades.} La eficacia debe superar $1-1/\Rzero=88{,}1\,\%$; sobre ese mínimo, $\varphi$ y la duración de la protección ajustan el margen, y vacunar al nacer aporta poco.
+\item \textbf{Límites del modelo.} Mezcla homogénea, población constante, sin estructura por edades ni vacunación de recuperados, y parámetros ilustrativos (además, el modelo plano SIS sobreestima la prevalencia endémica, $0{,}72$ frente a $0{,}19$, por ignorar la inmunidad natural temporal, aunque conserva el fenómeno cualitativo); el artículo señala que un modelo más realista requeriría estructura de edades y simulaciones.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+\bibitem{arino} J.~Arino, C.~C.~McCluskey y P.~van den Driessche, Global results for an epidemic model with vaccination that exhibits backward bifurcation, \emph{SIAM J. Appl. Math.} \textbf{64}(1) (2003), 260--276. \url{https://doi.org/10.1137/S0036139902413829}
+\bibitem{vdw} P.~van den Driessche y J.~Watmough, Reproduction numbers and sub-threshold endemic equilibria, \emph{Math. Biosci.} \textbf{180} (2002), 29--48.
+\bibitem{notas} A.~P\'erez Figueredo y D.~J.~Rubio, Notas de clase de EDO, Clases 1--9, Universidad de La Habana.
+\end{thebibliography}
+
+\end{document}
